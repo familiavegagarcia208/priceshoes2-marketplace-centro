@@ -1,0 +1,13 @@
+﻿# Archivos con costos, ganancias o IDs reales (solo locales / generados en Actions)
+data/catalogo_activo.json
+data/top_30_centro.json
+data/top_30_centro.csv
+
+# Imágenes y build (se generan automáticamente en GitHub Actions)
+temp_media/
+dist_web/
+
+# Python / sistema
+__pycache__/
+*.pyc
+.env

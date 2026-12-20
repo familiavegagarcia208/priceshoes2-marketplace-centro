@@ -1,0 +1,64 @@
+﻿name: Publicar Catálogo Web (GitHub Pages)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Corre diario a las 7:30 AM hora CDMX (13:30 UTC)
+    - cron: "30 13 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 1. Descargar repo Price Shoes 2
+        uses: actions/checkout@v4
+
+      - name: 2. Descargar priceshoes_raw.db desde Caja 1 (solo lectura)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/caja1-extractor-priceshoes
+          path: caja1_repo
+          # Si Caja 1 es privado, descomenta la siguiente línea:
+          # token: ${{ secrets.CAJA1_TOKEN }}
+
+      - name: 3. Configurar Python y dependencias
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 pillow
+
+      - name: 4. Ejecutar Caja 2, Caja 4A y Caja 5
+        env:
+          PRICESHOES_DB_PATH: ${{ github.workspace }}/caja1_repo/data/priceshoes_raw.db
+          PS2_ID_SALT: ${{ secrets.PS2_ID_SALT }}
+          WHATSAPP_NUMBER: ${{ secrets.WHATSAPP_NUMBER }}
+          TIENDA_NOMBRE: ${{ secrets.TIENDA_NOMBRE }}
+        run: |
+          python cajas/caja2_selector_centro.py
+          python cajas/caja4a_extractor_media.py --limpiar-temp
+          python cajas/caja5_catalogo_web.py
+
+      - name: 5. Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 6. Subir carpeta dist_web como artefacto
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist_web
+
+      - name: 7. Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
